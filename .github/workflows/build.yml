@@ -1,0 +1,107 @@
+name: Build ELYPXSE Screen Share (iOS IPA + Windows EXE)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA (ESign Ready)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project ELYPXSE.xcodeproj \
+            -scheme ELYPXSEApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p ipa_out/Payload
+          cp -r "build/Build/Products/Release-iphoneos/ELYPXSE Screen Share.app" ipa_out/Payload/
+          cd ipa_out
+          zip -qry ../ELYPXSE-ScreenShare-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ELYPXSE-iOS-IPA
+          path: ios/ELYPXSE-ScreenShare-unsigned.ipa
+
+  build-windows-exe:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: windows
+        run: npm install
+
+      - name: Build Windows executables
+        working-directory: windows
+        run: npm run build:win
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ELYPXSE-Windows-EXE
+          path: |
+            windows/dist/*.exe
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-ios-ipa, build-windows-exe]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ELYPXSE-iOS-IPA
+          path: release-assets
+
+      - name: Download Windows EXE artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ELYPXSE-Windows-EXE
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ELYPXSE Screen Share (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Latest Build' }})
+          generate_release_notes: true
+          files: |
+            release-assets/*.ipa
+            release-assets/*.exe
