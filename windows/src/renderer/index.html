@@ -15,6 +15,10 @@
     </div>
 
     <div class="controls">
+      <select id="modeSelect" class="btn select-btn" title="Capture Mode">
+        <option value="replaykit">ReplayKit USB</option>
+        <option value="appfree">App-Free USB</option>
+      </select>
       <button id="btnAudio" class="btn" title="Toggle Audio">Audio: Off</button>
       <button id="btnPin" class="btn" title="Always on Top">Pin</button>
       <button id="btnShot" class="btn" title="Save Screenshot">Shot</button>
@@ -30,6 +34,12 @@
         <div class="pulse-ring"></div>
         <h2 id="overlayTitle">Connecting via USB...</h2>
         <p id="overlayMessage">Plug in your iPhone via USB cable and tap Start Share in ELYPXSE.</p>
+
+        <div id="driverActions" class="driver-actions hidden">
+          <button id="btnEnableWinUsb" class="btn primary-btn">Enable App-Free USB Driver</button>
+          <button id="btnRestoreApple" class="btn">Restore Apple Driver</button>
+        </div>
+
         <div class="hint">No Wi-Fi required • USB-only transport</div>
       </div>
     </div>

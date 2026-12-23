@@ -5,7 +5,11 @@ const overlayTitle = document.getElementById('overlayTitle');
 const overlayMessage = document.getElementById('overlayMessage');
 const statusDot = document.getElementById('statusDot');
 const statsBadge = document.getElementById('statsBadge');
+const driverActions = document.getElementById('driverActions');
 
+const modeSelect = document.getElementById('modeSelect');
+const btnEnableWinUsb = document.getElementById('btnEnableWinUsb');
+const btnRestoreApple = document.getElementById('btnRestoreApple');
 const btnAudio = document.getElementById('btnAudio');
 const btnPin = document.getElementById('btnPin');
 const btnShot = document.getElementById('btnShot');
@@ -98,18 +102,19 @@ window.elypxse.onMetadata((meta) => {
   }
 });
 
-window.elypxse.onUsbStatus(({ state, message }) => {
+window.elypxse.onUsbStatus(({ state, message, mode }) => {
   statusDot.classList.remove('connected', 'error');
+  driverActions.classList.toggle('hidden', state !== 'needs-winusb' && mode !== 'appfree');
 
   if (state === 'connected') {
     statusDot.classList.add('connected');
     overlayTitle.textContent = 'Connected via USB';
     overlayMessage.textContent = 'Waiting for first video frame...';
-  } else if (state === 'no-usbmuxd') {
+  } else if (state === 'no-usbmuxd' || state === 'needs-winusb') {
     statusDot.classList.add('error');
-    overlayTitle.textContent = 'Apple USB Driver Missing';
+    overlayTitle.textContent = state === 'needs-winusb' ? 'WinUSB Driver Required' : 'Apple USB Driver Missing';
     overlayMessage.textContent = message;
-    statsBadge.textContent = 'Driver Missing';
+    statsBadge.textContent = state === 'needs-winusb' ? 'Setup Driver' : 'Driver Missing';
     canvas.classList.remove('visible');
     overlay.classList.remove('hidden');
   } else {
@@ -131,7 +136,6 @@ window.elypxse.onVideoPacket(({ data, isKeyframe, timestampUs }) => {
     return;
   }
 
-  // Drop delta frames if the decoder queue backs up to keep latency minimal
   if (!isKeyframe && videoDecoder.decodeQueueSize > 3) {
     waitingForKeyframe = true;
     return;
@@ -163,6 +167,37 @@ window.elypxse.onAudioPacket(({ data }) => {
 
   const copy = new Int16Array(int16);
   audioWorkletNode.port.postMessage(copy, [copy.buffer]);
+});
+
+modeSelect.addEventListener('change', () => {
+  window.elypxse.setMode(modeSelect.value);
+});
+
+btnEnableWinUsb.addEventListener('click', async () => {
+  btnEnableWinUsb.disabled = true;
+  btnEnableWinUsb.textContent = 'Installing WinUSB...';
+  try {
+    await window.elypxse.installWinUsbDriver();
+  } catch (err) {
+    overlayMessage.textContent = `Driver install failed: ${err.message}`;
+  } finally {
+    btnEnableWinUsb.disabled = false;
+    btnEnableWinUsb.textContent = 'Enable App-Free USB Driver';
+  }
+});
+
+btnRestoreApple.addEventListener('click', async () => {
+  btnRestoreApple.disabled = true;
+  btnRestoreApple.textContent = 'Restoring Apple Driver...';
+  try {
+    await window.elypxse.restoreAppleDriver();
+    overlayMessage.textContent = 'Apple USB driver restored. Switch mode to ReplayKit USB or replug cable.';
+  } catch (err) {
+    overlayMessage.textContent = `Restore failed: ${err.message}`;
+  } finally {
+    btnRestoreApple.disabled = false;
+    btnRestoreApple.textContent = 'Restore Apple Driver';
+  }
 });
 
 btnAudio.addEventListener('click', async () => {
