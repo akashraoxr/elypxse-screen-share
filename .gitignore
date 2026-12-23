@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+dist/
+out/
+release/
+
+# Xcode / macOS
+ios/build/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/DerivedData/
+*.ipa
+*.xcarchive
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*

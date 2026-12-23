@@ -1,0 +1,51 @@
+name: ELYPXSE
+options:
+  bundleIdPrefix: com.elypxse
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: "NO"
+
+targets:
+  ELYPXSEApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: ELYPXSEApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.elypxse.screenshare
+        PRODUCT_NAME: "ELYPXSE Screen Share"
+        INFOPLIST_FILE: ELYPXSEApp/Info.plist
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+    dependencies:
+      - target: ELYPXSEBroadcast
+        embed: true
+    frameworks:
+      - sdk: ReplayKit.framework
+
+  ELYPXSEBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ELYPXSEBroadcast
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.elypxse.screenshare.broadcast
+        PRODUCT_NAME: "ELYPXSEBroadcast"
+        INFOPLIST_FILE: ELYPXSEBroadcast/Info.plist
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+    frameworks:
+      - sdk: ReplayKit.framework
+      - sdk: VideoToolbox.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: Network.framework
+      - sdk: AVFoundation.framework

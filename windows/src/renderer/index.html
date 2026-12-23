@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELYPXSE Screen Share</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="title">ELYPXSE</span>
+      <span class="badge" id="statsBadge">Waiting</span>
+    </div>
+
+    <div class="controls">
+      <button id="btnAudio" class="btn" title="Toggle Audio">Audio: Off</button>
+      <button id="btnPin" class="btn" title="Always on Top">Pin</button>
+      <button id="btnShot" class="btn" title="Save Screenshot">Shot</button>
+      <button id="btnFullscreen" class="btn" title="Fullscreen">Full</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="screenCanvas"></canvas>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="pulse-ring"></div>
+        <h2 id="overlayTitle">Connecting via USB...</h2>
+        <p id="overlayMessage">Plug in your iPhone via USB cable and tap Start Share in ELYPXSE.</p>
+        <div class="hint">No Wi-Fi required • USB-only transport</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

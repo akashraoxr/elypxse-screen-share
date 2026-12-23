@@ -1,0 +1,47 @@
+{
+  "name": "elypxse-screen-share",
+  "version": "1.0.0",
+  "description": "ELYPXSE USB-only iOS to Windows screen sharing receiver",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64"
+  },
+  "author": "Akash Rao",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.elypxse.screenshare.win",
+    "productName": "ELYPXSE Screen Share",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "ELYPXSE-ScreenShare-${version}-Portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "ELYPXSE-ScreenShare-${version}-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
