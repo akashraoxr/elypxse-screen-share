@@ -10,6 +10,14 @@ function getToolsDir() {
   return path.join(base, 'ELYPXSE', 'tools');
 }
 
+function findBundledWdiSimple() {
+  const candidates = [
+    path.join(process.resourcesPath || '', 'resources', 'wdi-simple.exe'),
+    path.join(__dirname, '..', 'resources', 'wdi-simple.exe'),
+  ];
+  return candidates.find((p) => p && fs.existsSync(p)) || null;
+}
+
 function downloadFile(url, destPath) {
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
@@ -53,7 +61,7 @@ function runElevatedPowerShell(script) {
       [
         '-NoProfile',
         '-Command',
-        `Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}'`,
+        `Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}'`,
       ],
       (err, stdout, stderr) => {
         if (err) reject(new Error(stderr || err.message));
@@ -63,7 +71,16 @@ function runElevatedPowerShell(script) {
   });
 }
 
-async function installWinUsbDriver() {
+async function installWinUsbDriver(vid = 0x05ac, pid = 0x12a8) {
+  const wdiPath = findBundledWdiSimple();
+  if (wdiPath) {
+    const vidHex = `0x${vid.toString(16).padStart(4, '0')}`;
+    const pidHex = `0x${pid.toString(16).padStart(4, '0')}`;
+    const ps = `& "${wdiPath}" --vid ${vidHex} --pid ${pidHex} --type 0 --name "Apple Mobile Device (WinUSB)"`;
+    await runElevatedPowerShell(ps);
+    return;
+  }
+
   const zadigPath = await ensureZadig();
   await new Promise((resolve, reject) => {
     execFile(

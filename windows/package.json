@@ -25,6 +25,13 @@
     "files": [
       "src/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": "resources",
+        "filter": ["**/*"]
+      }
+    ],
     "win": {
       "signAndEditExecutable": false,
       "target": [

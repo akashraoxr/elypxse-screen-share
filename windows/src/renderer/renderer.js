@@ -175,8 +175,8 @@ modeSelect.addEventListener('change', () => {
 
 btnEnableWinUsb.addEventListener('click', async () => {
   btnEnableWinUsb.disabled = true;
-  btnEnableWinUsb.textContent = 'Opening Zadig...';
-  overlayMessage.textContent = 'In Zadig: Options → List All Devices → select your iPhone → WinUSB → Replace Driver.';
+  btnEnableWinUsb.textContent = 'Installing WinUSB...';
+  overlayMessage.textContent = 'Approve the Windows UAC prompt to automatically bind WinUSB...';
   try {
     await window.elypxse.installWinUsbDriver();
   } catch (err) {
