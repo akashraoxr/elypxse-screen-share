@@ -87,7 +87,7 @@ class SampleHandler: RPBroadcastSampleHandler {
             blockBufferAllocator: kCFAllocatorDefault,
             blockBufferMemoryAllocator: kCFAllocatorDefault,
             flags: 0,
-            audioBufferListOut: &blockBuffer
+            blockBufferOut: &blockBuffer
         )
 
         guard status == noErr,
