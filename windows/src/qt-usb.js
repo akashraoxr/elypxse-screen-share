@@ -82,12 +82,19 @@ class QuickTimeUsbSession extends EventEmitter {
       device.open();
     } catch (err) {
       const msg = String(err.message || err);
-      if (msg.includes('LIBUSB_ERROR_NOT_SUPPORTED') || msg.includes('LIBUSB_ERROR_ACCESS')) {
-        throw Object.assign(new Error('WinUSB driver not bound to Apple iPhone USB device'), {
-          code: 'NEEDS_WINUSB',
-          vid,
-          pid,
-        });
+      if (
+        msg.includes('LIBUSB_ERROR_NOT_SUPPORTED') ||
+        msg.includes('LIBUSB_ERROR_ACCESS') ||
+        msg.includes('LIBUSB_ERROR_IO')
+      ) {
+        throw Object.assign(
+          new Error('WinUSB must be bound to "Apple Mobile Device USB Composite Device" (not MI_01).'),
+          {
+            code: 'NEEDS_WINUSB',
+            vid,
+            pid,
+          }
+        );
       }
       throw err;
     }
