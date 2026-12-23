@@ -76,6 +76,7 @@ jobs:
           pushd libwdi-src
           curl -L https://go.microsoft.com/fwlink/p/?LinkID=253170 -o wdk-redist.msi
           msiexec /a wdk-redist.msi /qn TARGETDIR=%CD%\wdk
+          powershell -NoProfile -Command "(Get-Content msvc\config.h) -notmatch 'LIBUSB0_DIR|LIBUSBK_DIR' | Set-Content msvc\config.h"
           msbuild ./libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros=%BUILD_MACROS%
           if errorlevel 1 exit /b 1
           popd
