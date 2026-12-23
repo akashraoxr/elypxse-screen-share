@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const WDI_SIMPLE_URL = 'https://github.com/pbatard/libwdi/releases/download/v1.5.1/wdi-simple.exe';
+const ZADIG_URL = 'https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe';
 
 function getToolsDir() {
   const base = process.env.LOCALAPPDATA || process.env.TEMP || __dirname;
@@ -37,10 +37,10 @@ function downloadFile(url, destPath) {
   });
 }
 
-async function ensureWdiSimple() {
-  const exePath = path.join(getToolsDir(), 'wdi-simple.exe');
+async function ensureZadig() {
+  const exePath = path.join(getToolsDir(), 'zadig-2.9.exe');
   if (!fs.existsSync(exePath)) {
-    await downloadFile(WDI_SIMPLE_URL, exePath);
+    await downloadFile(ZADIG_URL, exePath);
   }
   return exePath;
 }
@@ -63,12 +63,18 @@ function runElevatedPowerShell(script) {
   });
 }
 
-async function installWinUsbDriver(vid = 0x05ac, pid = 0x12a8) {
-  const wdiPath = await ensureWdiSimple();
-  const vidHex = `0x${vid.toString(16).padStart(4, '0')}`;
-  const pidHex = `0x${pid.toString(16).padStart(4, '0')}`;
-  const ps = `& "${wdiPath}" --vid ${vidHex} --pid ${pidHex} --type 0 --name "Apple Mobile Device (WinUSB)"`;
-  await runElevatedPowerShell(ps);
+async function installWinUsbDriver() {
+  const zadigPath = await ensureZadig();
+  await new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `Start-Process -FilePath "${zadigPath}" -Wait`],
+      (err) => {
+        if (err) reject(err);
+        else resolve();
+      }
+    );
+  });
 }
 
 async function restoreAppleDriver() {
