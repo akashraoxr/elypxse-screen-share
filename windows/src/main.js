@@ -8,7 +8,7 @@ const { installWinUsbDriver, restoreAppleDriver } = require('./driver-manager');
 const IOS_STREAM_PORT = 28200;
 
 let mainWindow = null;
-let mode = 'replaykit'; // 'replaykit' | 'appfree'
+let mode = 'appfree'; // 'appfree' | 'replaykit'
 let activeSocket = null;
 let qtSession = null;
 let pollTimer = null;
