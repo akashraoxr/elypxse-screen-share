@@ -7,8 +7,8 @@ final class USBStreamServer {
     private let queue = DispatchQueue(label: "com.elypxse.usbserver", qos: .userInteractive)
     private var listener: NWListener?
     private var connection: NWConnection?
-    private var pendingSends = 0
-    private let maxPendingSends = 6
+    private var pendingVideoSends = 0
+    private let maxPendingVideoSends = 2
 
     var onClientConnected: (() -> Void)?
 
@@ -28,30 +28,37 @@ final class USBStreamServer {
             self?.connection = nil
             self?.listener?.cancel()
             self?.listener = nil
-            self?.pendingSends = 0
+            self?.pendingVideoSends = 0
         }
     }
 
-    func send(packet: Data, isKeyframe: Bool = false) {
+    func send(packet: Data, isVideo: Bool = false, isImportant: Bool = false) {
         queue.async { [weak self] in
             guard let self, let conn = self.connection, conn.state == .ready else {
                 return
             }
 
-            // Drop non-keyframe packets if TCP backpressure builds up to stay under ReplayKit's 50MB limit.
-            if !isKeyframe && self.pendingSends >= self.maxPendingSends {
+            // Drop non-keyframe video frames if USB TCP queue has >= 2 frames in flight
+            // to keep glass-to-glass latency low and stay under ReplayKit's 50MB memory cap.
+            if isVideo && !isImportant && self.pendingVideoSends >= self.maxPendingVideoSends {
                 return
             }
 
-            self.pendingSends += 1
+            if isVideo {
+                self.pendingVideoSends += 1
+            }
+
             conn.send(content: packet, completion: .contentProcessed { [weak self] error in
                 self?.queue.async {
                     guard let self else { return }
-                    self.pendingSends = max(0, self.pendingSends - 1)
+                    if isVideo {
+                        self.pendingVideoSends = max(0, self.pendingVideoSends - 1)
+                    }
                     if error != nil {
                         conn.cancel()
                         if self.connection === conn {
                             self.connection = nil
+                            self.pendingVideoSends = 0
                         }
                     }
                 }
@@ -80,13 +87,13 @@ final class USBStreamServer {
             listener.start(queue: queue)
             self.listener = listener
         } catch {
-            // Listener creation failed; nothing else to do in extension
+            // Listener creation failed
         }
     }
 
     private func acceptConnection(_ newConn: NWConnection) {
         connection?.cancel()
-        pendingSends = 0
+        pendingVideoSends = 0
         connection = newConn
 
         newConn.stateUpdateHandler = { [weak self] state in
@@ -97,7 +104,7 @@ final class USBStreamServer {
             case .failed, .cancelled:
                 if self.connection === newConn {
                     self.connection = nil
-                    self.pendingSends = 0
+                    self.pendingVideoSends = 0
                 }
             default:
                 break

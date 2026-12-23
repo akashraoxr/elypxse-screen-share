@@ -1,5 +1,5 @@
 const canvas = document.getElementById('screenCanvas');
-const ctx = canvas.getContext('2d', { alpha: false });
+const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlayTitle');
 const overlayMessage = document.getElementById('overlayMessage');
@@ -19,7 +19,8 @@ let currentResolution = '';
 
 let audioEnabled = false;
 let audioCtx = null;
-let nextAudioTime = 0;
+let audioWorkletNode = null;
+let currentSampleRate = 48000;
 let isPinned = false;
 
 function initDecoder() {
@@ -63,7 +64,39 @@ function initDecoder() {
   });
 }
 
+async function initAudio(sampleRate) {
+  if (audioCtx && currentSampleRate === sampleRate) {
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    return;
+  }
+
+  if (audioCtx) {
+    await audioCtx.close();
+    audioCtx = null;
+    audioWorkletNode = null;
+  }
+
+  currentSampleRate = sampleRate || 48000;
+  audioCtx = new AudioContext({ sampleRate: currentSampleRate, latencyHint: 'interactive' });
+  await audioCtx.audioWorklet.addModule('audio-worklet.js');
+  audioWorkletNode = new AudioWorkletNode(audioCtx, 'pcm-ring-buffer', {
+    numberOfInputs: 0,
+    numberOfOutputs: 1,
+    outputChannelCount: [2],
+  });
+  audioWorkletNode.connect(audioCtx.destination);
+}
+
 initDecoder();
+
+window.elypxse.onMetadata((meta) => {
+  if (meta && meta.audioSampleRate && meta.audioSampleRate !== currentSampleRate) {
+    currentSampleRate = meta.audioSampleRate;
+    if (audioEnabled) {
+      initAudio(currentSampleRate).catch(console.error);
+    }
+  }
+});
 
 window.elypxse.onUsbStatus(({ state, message }) => {
   statusDot.classList.remove('connected', 'error');
@@ -97,6 +130,13 @@ window.elypxse.onVideoPacket(({ data, isKeyframe, timestampUs }) => {
   if (waitingForKeyframe && !isKeyframe) {
     return;
   }
+
+  // Drop delta frames if the decoder queue backs up to keep latency minimal
+  if (!isKeyframe && videoDecoder.decodeQueueSize > 3) {
+    waitingForKeyframe = true;
+    return;
+  }
+
   waitingForKeyframe = false;
 
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
@@ -115,49 +155,24 @@ window.elypxse.onVideoPacket(({ data, isKeyframe, timestampUs }) => {
 });
 
 window.elypxse.onAudioPacket(({ data }) => {
-  if (!audioEnabled) return;
-
-  if (!audioCtx) {
-    audioCtx = new AudioContext({ sampleRate: 48000 });
-    nextAudioTime = audioCtx.currentTime;
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
+  if (!audioEnabled || !audioWorkletNode) return;
 
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
-  const frameLen = Math.floor(int16.length / 2);
-  if (frameLen === 0) return;
+  if (int16.length === 0) return;
 
-  const audioBuffer = audioCtx.createBuffer(2, frameLen, 48000);
-  const left = audioBuffer.getChannelData(0);
-  const right = audioBuffer.getChannelData(1);
-
-  for (let i = 0; i < frameLen; i++) {
-    left[i] = int16[i * 2] / 32768;
-    right[i] = int16[i * 2 + 1] / 32768;
-  }
-
-  const source = audioCtx.createBufferSource();
-  source.buffer = audioBuffer;
-  source.connect(audioCtx.destination);
-
-  const now = audioCtx.currentTime;
-  if (nextAudioTime < now || nextAudioTime > now + 0.25) {
-    nextAudioTime = now + 0.02;
-  }
-  source.start(nextAudioTime);
-  nextAudioTime += audioBuffer.duration;
+  const copy = new Int16Array(int16);
+  audioWorkletNode.port.postMessage(copy, [copy.buffer]);
 });
 
-btnAudio.addEventListener('click', () => {
+btnAudio.addEventListener('click', async () => {
   audioEnabled = !audioEnabled;
   btnAudio.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
   btnAudio.classList.toggle('active', audioEnabled);
-  if (audioEnabled && !audioCtx) {
-    audioCtx = new AudioContext({ sampleRate: 48000 });
-    nextAudioTime = audioCtx.currentTime;
+  if (audioEnabled) {
+    await initAudio(currentSampleRate);
+  } else if (audioCtx && audioCtx.state === 'running') {
+    await audioCtx.suspend();
   }
 });
 

@@ -55,6 +55,7 @@ async function pollUsbAndConnect() {
     });
 
     const { socket, remainder } = await connectToDevicePort(device.deviceId, IOS_STREAM_PORT);
+    socket.setNoDelay(true);
     activeSocket = socket;
     sendStatus('connected', 'Streaming over USB', { serial: device.serial });
 

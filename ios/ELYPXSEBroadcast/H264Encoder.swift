@@ -27,7 +27,6 @@ final class H264Encoder {
         let height = Int32(CVPixelBufferGetHeight(pixelBuffer))
         guard width > 0 && height > 0 else { return }
 
-        // Ensure even dimensions for H.264
         let alignedWidth = width & ~1
         let alignedHeight = height & ~1
 
@@ -111,15 +110,20 @@ final class H264Encoder {
 
         guard status == noErr, let created = newSession else { return }
 
-        let bitrate = min(max(Int(width) * Int(height) * 6, 8_000_000), 20_000_000)
+        // High bitrate over USB for crisp Retina text and zero motion blocking
+        let bitrate = min(max(Int(width) * Int(height) * 10, 15_000_000), 35_000_000)
+        let bytesPerSecond = (bitrate / 8) * 2
+        let dataRateLimits: [NSNumber] = [NSNumber(value: bytesPerSecond), NSNumber(value: 1)]
 
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_H264EntropyMode, value: kVTH264EntropyMode_CABAC)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: 60 as CFNumber)
-        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: 60 as CFNumber)
-        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 1.0 as CFNumber)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: 180 as CFNumber)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 3.0 as CFNumber)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_AverageBitRate, value: bitrate as CFNumber)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_DataRateLimits, value: dataRateLimits as CFArray)
 
         VTCompressionSessionPrepareToEncodeFrames(created)
         session = created
