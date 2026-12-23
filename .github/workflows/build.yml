@@ -64,6 +64,16 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Build wdi-simple.exe from libwdi
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.5.1 https://github.com/pbatard/libwdi.git libwdi-src
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          $msbuild = Join-Path $vsPath "MSBuild\Current\Bin\MSBuild.exe"
+          & $msbuild "libwdi-src\examples\wdi-simple.vcxproj" /p:Configuration=Release /p:Platform=x64 /m
+          New-Item -ItemType Directory -Force -Path "windows/resources" | Out-Null
+          Copy-Item "libwdi-src\x64\Release\examples\wdi-simple.exe" "windows/resources/wdi-simple.exe" -Force
+
       - name: Install dependencies
         working-directory: windows
         run: npm install
