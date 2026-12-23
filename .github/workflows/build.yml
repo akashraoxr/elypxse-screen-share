@@ -69,6 +69,8 @@ jobs:
 
       - name: Build wdi-simple.exe from libwdi
         shell: cmd
+        env:
+          BUILD_MACROS: '"WDK_DIR=\"../wdk/Windows Kits/8.0\";LIBUSB0_DIR=\"../libusb0\";LIBUSBK_DIR=\"../libusbk/bin\""'
         run: |
           git clone --depth 1 --branch v1.5.1 https://github.com/pbatard/libwdi.git libwdi-src
           pushd libwdi-src
@@ -80,7 +82,8 @@ jobs:
           7z x libusbk-redist.7z
           move libusb-win32* libusb0
           move libusbK* libusbk
-          msbuild ./libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros="\"WDK_DIR=\\\"../wdk/Windows Kits/8.0\\\";LIBUSB0_DIR=\\\"../libusb0\\\";LIBUSBK_DIR=\\\"../libusbk/bin\\\"\""
+          msbuild ./libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros=%BUILD_MACROS%
+          if errorlevel 1 exit /b 1
           popd
           if not exist windows\resources mkdir windows\resources
           copy /Y libwdi-src\x64\Release\examples\wdi-simple.exe windows\resources\wdi-simple.exe
